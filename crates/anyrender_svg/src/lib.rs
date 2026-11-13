@@ -84,10 +84,66 @@ pub fn render_svg_tree_with<S: PaintScene, F: FnMut(&mut S, &usvg::Node)>(
     );
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "text"))]
 mod tests {
-    // CI will fail unless cargo nextest can execute at least one test per workspace.
-    // Delete this dummy test once we have an actual real test.
+    use std::sync::Arc;
+
+    use anyrender::{Scene, recording::RenderCommand};
+    use kurbo::Affine;
+
+    fn text_parent(group: &usvg::Group) -> Option<&usvg::Group> {
+        if group
+            .children()
+            .iter()
+            .any(|node| matches!(node, usvg::Node::Text(_)))
+        {
+            return Some(group);
+        }
+        group.children().iter().find_map(|node| match node {
+            usvg::Node::Group(child) => text_parent(child),
+            _ => None,
+        })
+    }
+
     #[test]
-    fn dummy_test_until_we_have_a_real_test() {}
+    fn flattened_text_keeps_ancestor_and_tree_placement_exactly_once() {
+        let mut fonts = usvg::fontdb::Database::new();
+        fonts.load_font_data(include_bytes!("../../../assets/fonts/roboto/Roboto.ttf").to_vec());
+        let tree = usvg::Tree::from_str(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><g transform="translate(10 7)"><g transform="translate(13 10)"><text y="30">A</text></g></g></svg>"#,
+            &usvg::Options { fontdb: Arc::new(fonts), font_family: "Roboto".into(), ..Default::default() },
+        ).unwrap();
+        let parent = text_parent(tree.root()).expect("shaped text");
+        let usvg::Node::Text(text) = &parent.children()[0] else {
+            panic!("text")
+        };
+        let glyph = text
+            .flattened()
+            .children()
+            .iter()
+            .find_map(|node| match node {
+                usvg::Node::Path(path) => Some(path),
+                _ => None,
+            })
+            .expect("glyph outline");
+        let global = Affine::translate((100.0, 200.0)) * Affine::scale(1.5);
+        for placement in [Affine::IDENTITY, Affine::translate((70.0, 90.0))] {
+            let mut scene = Scene::new();
+            crate::render::render_group(&mut scene, parent, placement, global, &mut |_, _| {
+                panic!("unsupported node")
+            });
+            let fills = scene
+                .commands
+                .iter()
+                .filter_map(|command| match command {
+                    RenderCommand::Fill(fill) => Some(fill.transform),
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(
+                fills,
+                [global * placement * crate::util::to_affine(&glyph.abs_transform())]
+            );
+        }
+    }
 }

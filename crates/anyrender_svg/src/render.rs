@@ -10,12 +10,12 @@ use usvg::{Node, Path};
 pub(crate) fn render_group<S: PaintScene, F: FnMut(&mut S, &usvg::Node)>(
     scene: &mut S,
     group: &usvg::Group,
-    transform: Affine,
+    tree_transform: Affine,
     global_transform: Affine,
     error_handler: &mut F,
 ) {
     for node in group.children() {
-        let transform = transform * util::to_affine(&node.abs_transform());
+        let transform = tree_transform * util::to_affine(&node.abs_transform());
         match node {
             usvg::Node::Group(g) => {
                 let alpha = g.opacity().get();
@@ -135,10 +135,12 @@ pub(crate) fn render_group<S: PaintScene, F: FnMut(&mut S, &usvg::Node)>(
                 }
             }
             usvg::Node::Text(text) => {
+                // Flattened glyph paths already contain the text's absolute
+                // ancestor transform. Keep only the incoming tree placement.
                 render_group(
                     scene,
                     text.flattened(),
-                    transform,
+                    tree_transform,
                     global_transform,
                     error_handler,
                 );
