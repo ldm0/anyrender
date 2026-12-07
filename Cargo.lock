@@ -1263,7 +1263,7 @@ dependencies = [
 [[package]]
 name = "glifo"
 version = "0.3.0"
-source = "git+https://github.com/ldm0/vello?rev=1f3376b102ca9a0950221f3df09316c4ef1299ba#1f3376b102ca9a0950221f3df09316c4ef1299ba"
+source = "git+https://github.com/ldm0/vello?rev=f952c54337f66c08156e3d3e94154a4122d7ead6#f952c54337f66c08156e3d3e94154a4122d7ead6"
 dependencies = [
  "bytemuck",
  "foldhash 0.2.0",
@@ -3671,7 +3671,7 @@ dependencies = [
 [[package]]
 name = "vello_common"
 version = "0.2.0"
-source = "git+https://github.com/ldm0/vello?rev=1f3376b102ca9a0950221f3df09316c4ef1299ba#1f3376b102ca9a0950221f3df09316c4ef1299ba"
+source = "git+https://github.com/ldm0/vello?rev=f952c54337f66c08156e3d3e94154a4122d7ead6#f952c54337f66c08156e3d3e94154a4122d7ead6"
 dependencies = [
  "bytemuck",
  "fearless_simd",
@@ -3686,8 +3686,7 @@ dependencies = [
 [[package]]
 name = "vello_cpu"
 version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ace506ca414548966fcf3c283be94eb1cad8254de488791ee698bf438b0890a9"
+source = "git+https://github.com/ldm0/vello?rev=f952c54337f66c08156e3d3e94154a4122d7ead6#f952c54337f66c08156e3d3e94154a4122d7ead6"
 dependencies = [
  "bytemuck",
  "crossbeam-channel",

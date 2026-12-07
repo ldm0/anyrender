@@ -156,4 +156,12 @@ impl PaintScene for NullScenePainter {
         _std_dev: f64,
     ) {
     }
+
+    fn draw_alpha_mask(
+        &mut self,
+        _mask: &crate::AlphaMask,
+        _color: peniko::Color,
+        _transform: kurbo::Affine,
+    ) {
+    }
 }

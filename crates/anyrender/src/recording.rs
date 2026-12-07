@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use crate::{Filter, Glyph, NormalizedCoord, Paint, PaintRef, PaintScene, RenderContext};
+use crate::{
+    AlphaMask, Filter, Glyph, NormalizedCoord, Paint, PaintRef, PaintScene, RenderContext,
+};
 use kurbo::{Affine, BezPath, Rect, Shape, Stroke};
 use peniko::{BlendMode, Color, Fill, FontData, Style, StyleRef};
 
@@ -30,6 +32,8 @@ pub enum RenderCommand<Font = FontData, Brush = Paint> {
     GlyphRun(GlyphRunCommand<Font, Brush>),
     /// Draw a rounded rectangle blurred with a gaussian filter.
     BoxShadow(BoxShadowCommand),
+    /// Draw an alpha mask with a solid tint.
+    AlphaMask(AlphaMaskCommand),
 }
 
 impl RenderCommand {
@@ -43,6 +47,7 @@ impl RenderCommand {
             RenderCommand::Fill(cmd) => cmd.transform = transform * cmd.transform,
             RenderCommand::GlyphRun(cmd) => cmd.transform = transform * cmd.transform,
             RenderCommand::BoxShadow(cmd) => cmd.transform = transform * cmd.transform,
+            RenderCommand::AlphaMask(cmd) => cmd.transform = transform * cmd.transform,
         };
 
         self
@@ -126,6 +131,15 @@ pub struct BoxShadowCommand {
     pub brush: Color,
     pub radius: f64,
     pub std_dev: f64,
+}
+
+/// Draw an alpha mask with a solid tint.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+pub struct AlphaMaskCommand {
+    pub transform: Affine,
+    pub mask: AlphaMask,
+    pub color: Color,
 }
 
 /// A recording of a Scene or Scene Fragment stored as plain data types that can be stored
@@ -295,6 +309,15 @@ impl PaintScene for Scene {
             std_dev,
         };
         self.commands.push(RenderCommand::BoxShadow(box_shadow));
+    }
+
+    fn draw_alpha_mask(&mut self, mask: &AlphaMask, color: Color, transform: Affine) {
+        self.commands
+            .push(RenderCommand::AlphaMask(AlphaMaskCommand {
+                transform,
+                mask: mask.clone(),
+                color,
+            }));
     }
 
     fn append_scene(&mut self, scene: Scene, scene_transform: Affine) {

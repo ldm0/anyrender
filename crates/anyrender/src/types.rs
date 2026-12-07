@@ -1,6 +1,6 @@
 //! Types that are used within the Anyrender traits
 
-use peniko::{Brush, BrushRef, Color, Gradient, ImageBrush, ImageBrushRef};
+use peniko::{Blob, Brush, BrushRef, Color, Gradient, ImageBrush, ImageBrushRef};
 use std::{any::Any, sync::Arc};
 
 #[cfg(feature = "serde")]
@@ -9,6 +9,69 @@ use serde::{Deserialize, Serialize};
 use crate::ResourceId;
 
 pub type NormalizedCoord = i16;
+
+/// A sampled image of unsigned 8-bit coverage values in row-major order.
+/// Clones share the immutable pixel storage.
+#[derive(Clone, Debug)]
+#[cfg_attr(feature = "serde", derive(Serialize))]
+pub struct AlphaMask {
+    width: u16,
+    height: u16,
+    pixels: Blob<u8>,
+}
+
+impl AlphaMask {
+    /// Create a mask from shared pixels. Both dimensions must be nonzero and
+    /// the blob must contain exactly `width * height` bytes.
+    pub fn new(width: u16, height: u16, pixels: Blob<u8>) -> Option<Self> {
+        (width != 0 && height != 0 && pixels.len() == usize::from(width) * usize::from(height))
+            .then_some(Self {
+                width,
+                height,
+                pixels,
+            })
+    }
+
+    pub fn width(&self) -> u16 {
+        self.width
+    }
+
+    pub fn height(&self) -> u16 {
+        self.height
+    }
+
+    pub fn pixels(&self) -> &Blob<u8> {
+        &self.pixels
+    }
+}
+
+impl PartialEq for AlphaMask {
+    fn eq(&self, other: &Self) -> bool {
+        self.width == other.width
+            && self.height == other.height
+            && (self.pixels == other.pixels || self.pixels.data() == other.pixels.data())
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> Deserialize<'de> for AlphaMask {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        struct MaskData {
+            width: u16,
+            height: u16,
+            pixels: Blob<u8>,
+        }
+
+        let MaskData {
+            width,
+            height,
+            pixels,
+        } = MaskData::deserialize(deserializer)?;
+        Self::new(width, height, pixels)
+            .ok_or_else(|| serde::de::Error::custom("invalid alpha mask dimensions or pixel count"))
+    }
+}
 
 /// A positioned glyph.
 #[derive(Copy, Clone, Debug, PartialEq)]

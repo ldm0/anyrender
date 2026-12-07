@@ -90,5 +90,6 @@ winit = { version = "0.30.2", features = ["rwh_06"] }
 [patch.crates-io]
 # Prepared glyph measurement shares Glifo with the CPU renderer. Embedders
 # using this fork must apply the same patches in their workspace root.
-glifo = { git = "https://github.com/ldm0/vello", rev = "1f3376b102ca9a0950221f3df09316c4ef1299ba" }
-vello_common = { git = "https://github.com/ldm0/vello", rev = "1f3376b102ca9a0950221f3df09316c4ef1299ba" }
+glifo = { git = "https://github.com/ldm0/vello", rev = "f952c54337f66c08156e3d3e94154a4122d7ead6" }
+vello_common = { git = "https://github.com/ldm0/vello", rev = "f952c54337f66c08156e3d3e94154a4122d7ead6" }
+vello_cpu = { git = "https://github.com/ldm0/vello", rev = "f952c54337f66c08156e3d3e94154a4122d7ead6" }

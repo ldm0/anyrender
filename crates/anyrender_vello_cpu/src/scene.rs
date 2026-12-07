@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use anyrender::{Filter, NormalizedCoord, Paint, PaintRef, PaintScene, RenderContext};
+use anyrender::{AlphaMask, Filter, NormalizedCoord, Paint, PaintRef, PaintScene, RenderContext};
 use glifo_vello_cpu::FontEmbolden;
 use kurbo::{Affine, Diagonal2, Rect, Shape, Stroke};
-use peniko::{BlendMode, Color, Fill, FontData, ImageBrush, StyleRef};
-use vello_cpu::{ImageSource, PaintType, Pixmap};
+use peniko::{BlendMode, Color, Fill, FontData, ImageBrush, ImageQuality, ImageSampler, StyleRef};
+use vello_cpu::{ImageSource, Mask, PaintType, Pixmap, Tint, TintMode};
 
 const DEFAULT_TOLERANCE: f64 = 0.1;
 
@@ -199,5 +199,30 @@ impl PaintScene for VelloCpuScenePainter {
         self.render_ctx.set_paint(PaintType::Solid(color));
         self.render_ctx
             .fill_blurred_rounded_rect(&rect, radius as f32, std_dev as f32, false);
+    }
+
+    fn draw_alpha_mask(&mut self, mask: &AlphaMask, color: Color, transform: Affine) {
+        let (width, height) = (mask.width(), mask.height());
+        self.render_ctx.set_transform(transform);
+        self.render_ctx.set_fill_rule(Fill::NonZero);
+        self.render_ctx.set_paint_transform(Affine::IDENTITY);
+        self.render_ctx.set_paint(ImageBrush {
+            image: ImageSource::AlphaMask(Mask::from_shared_parts(
+                mask.pixels().clone(),
+                width,
+                height,
+            )),
+            sampler: ImageSampler {
+                quality: ImageQuality::Low,
+                ..Default::default()
+            },
+        });
+        self.render_ctx.set_tint(Some(Tint {
+            color,
+            mode: TintMode::AlphaMask,
+        }));
+        self.render_ctx
+            .fill_rect(&Rect::new(0.0, 0.0, f64::from(width), f64::from(height)));
+        self.render_ctx.set_tint(None);
     }
 }

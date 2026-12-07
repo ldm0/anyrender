@@ -12,6 +12,7 @@ mod filters;
 pub use glyph::{GlyphInkBounds, GlyphMeasurer, GlyphRepresentation};
 pub use image_renderer::VelloCpuImageRenderer;
 pub use scene::VelloCpuScenePainter;
+pub use vello_cpu::MaskRasterizer;
 
 #[cfg(any(
     feature = "pixels_window_renderer",

@@ -3,7 +3,7 @@
 use std::io::{Cursor, Read};
 
 use anyrender::recording::{RenderCommand, Scene};
-use anyrender::{Glyph, Paint, PaintScene};
+use anyrender::{AlphaMask, Glyph, Paint, PaintScene};
 use anyrender_serialize::{
     ArchiveError, ResourceManifest, SceneArchive, SerializableRenderCommand, SerializeConfig,
 };
@@ -69,6 +69,9 @@ fn test_all_command_types_roundtrip() {
         5.0,
         3.0,
     );
+
+    let mask = AlphaMask::new(2, 1, vec![96, 255].into()).unwrap();
+    scene.draw_alpha_mask(&mask, Color::from_rgba8(0, 0, 255, 128), Affine::scale(3.0));
 
     // Clip layer
     scene.push_clip_layer(Affine::scale(1.5), &Rect::new(50.0, 50.0, 150.0, 150.0));
@@ -450,7 +453,7 @@ fn assert_glyph_run_preserved(restored: &Scene) {
     match &restored.commands[0] {
         RenderCommand::GlyphRun(glyph_run) => {
             assert_eq!(glyph_run.font_size, 16.0);
-            assert_eq!(glyph_run.hint, false);
+            assert!(!glyph_run.hint);
             assert_eq!(glyph_run.brush_alpha, 1.0);
             assert_eq!(glyph_run.transform, Affine::translate((10.0, 50.0)));
             assert_eq!(glyph_run.glyph_transform, None);

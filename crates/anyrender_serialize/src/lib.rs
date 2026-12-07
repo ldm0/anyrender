@@ -233,6 +233,7 @@ impl ResourceCollector {
             RenderCommand::BoxShadow(shadow) => {
                 SerializableRenderCommand::BoxShadow(shadow.clone())
             }
+            RenderCommand::AlphaMask(mask) => SerializableRenderCommand::AlphaMask(mask.clone()),
         })
     }
 }
@@ -321,6 +322,7 @@ impl ResourceReconstructor {
             SerializableRenderCommand::BoxShadow(shadow) => {
                 RenderCommand::BoxShadow(shadow.clone())
             }
+            SerializableRenderCommand::AlphaMask(mask) => RenderCommand::AlphaMask(mask.clone()),
         })
     }
 }

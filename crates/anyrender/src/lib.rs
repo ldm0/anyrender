@@ -42,7 +42,10 @@
 #![allow(clippy::collapsible_if)]
 
 use kurbo::{Affine, Rect, Shape, Stroke};
-use peniko::{BlendMode, Color, Fill, FontData, ImageBrushRef, StyleRef};
+use peniko::{
+    BlendMode, Color, Fill, FontData, ImageAlphaType, ImageBrush, ImageBrushRef, ImageData,
+    ImageFormat, ImageQuality, StyleRef,
+};
 use recording::RenderCommand;
 use std::{any::Any, sync::Arc};
 
@@ -327,6 +330,9 @@ pub trait PaintScene: RenderContext {
                     cmd.radius,
                     cmd.std_dev,
                 ),
+                RenderCommand::AlphaMask(cmd) => {
+                    self.draw_alpha_mask(&cmd.mask, cmd.color, scene_transform * cmd.transform);
+                }
             }
         }
     }
@@ -345,5 +351,30 @@ pub trait PaintScene: RenderContext {
                 image.image.height as f64,
             ),
         );
+    }
+
+    /// Draw coverage tinted with `color`, using nearest-neighbor sampling.
+    /// `transform` maps the mask's pixel coordinates to scene coordinates.
+    fn draw_alpha_mask(&mut self, mask: &AlphaMask, color: Color, transform: Affine) {
+        let premul = color.premultiply().to_rgba8();
+        let rgba = mask
+            .pixels()
+            .data()
+            .iter()
+            .flat_map(|&coverage| {
+                [premul.r, premul.g, premul.b, premul.a].map(|component| {
+                    ((u16::from(component) * u16::from(coverage) + 127) / 255) as u8
+                })
+            })
+            .collect::<Vec<_>>();
+        let image = ImageBrush::new(ImageData {
+            data: rgba.into(),
+            format: ImageFormat::Rgba8,
+            alpha_type: ImageAlphaType::AlphaPremultiplied,
+            width: u32::from(mask.width()),
+            height: u32::from(mask.height()),
+        })
+        .with_quality(ImageQuality::Low);
+        self.draw_image(image.as_ref(), transform);
     }
 }
